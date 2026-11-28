@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Caja Familiar</title>
+  <meta name="description" content="Caja de gastos e ingresos del hogar, compartida en tiempo real">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Caja">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Caja Familiar</h1>
+      <div id="syncState" class="sync off">Sin sincronizar</div>
+    </div>
+    <div class="month-nav">
+      <button id="prevMonth" class="icon-btn" aria-label="Mes anterior">‹</button>
+      <span id="monthLabel"></span>
+      <button id="nextMonth" class="icon-btn" aria-label="Mes siguiente">›</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- CAJA -->
+    <section id="view-caja" class="view active">
+      <div class="card balance">
+        <div class="label">Saldo del mes</div>
+        <div id="saldo" class="big">$ 0</div>
+        <div class="row-2">
+          <div><div class="label">Ingresos</div><div id="totIng" class="pos">$ 0</div></div>
+          <div><div class="label">Gastos</div><div id="totGas" class="neg">$ 0</div></div>
+        </div>
+        <div class="label small" id="saldoAcum"></div>
+      </div>
+
+      <div class="quick">
+        <button class="btn gasto" data-new="gasto">− Gasto</button>
+        <button class="btn ingreso" data-new="ingreso">+ Ingreso</button>
+      </div>
+
+      <div class="card">
+        <h2>Gastos por categoría</h2>
+        <div id="byCat" class="bars"></div>
+      </div>
+      <div class="card">
+        <h2>Ingresos por origen</h2>
+        <div id="byOrigen" class="bars"></div>
+      </div>
+      <div class="card">
+        <h2>Por integrante</h2>
+        <div id="byMember" class="bars"></div>
+      </div>
+      <div class="card">
+        <h2>Últimos movimientos</h2>
+        <ul id="lastList" class="list"></ul>
+      </div>
+    </section>
+
+    <!-- MOVIMIENTOS -->
+    <section id="view-movs" class="view">
+      <div class="filters">
+        <input id="search" type="search" placeholder="Buscar concepto…">
+        <select id="filterType">
+          <option value="">Todos</option>
+          <option value="gasto">Gastos</option>
+          <option value="ingreso">Ingresos</option>
+        </select>
+      </div>
+      <ul id="movList" class="list"></ul>
+    </section>
+
+    <!-- AJUSTES -->
+    <section id="view-ajustes" class="view">
+      <div class="card">
+        <h2>Este teléfono</h2>
+        <label>Mi nombre (quién carga desde este teléfono)
+          <input id="memberName" placeholder="Ej: Pedro">
+        </label>
+        <label class="check"><input type="checkbox" id="autoDictar"> Abrir la app directo en modo dictado (útil para el doble toque en Android)</label>
+        <label class="check"><input type="checkbox" id="autoSave" checked> Guardar automáticamente lo dictado si se entiende</label>
+      </div>
+
+      <div class="card">
+        <h2>Sincronización del hogar</h2>
+        <p class="hint" id="syncHint"></p>
+        <div id="syncSetup">
+          <label>Configuración de Firebase (pegá el objeto firebaseConfig)
+            <textarea id="fbConfig" rows="6" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea>
+          </label>
+          <button class="btn" id="createHousehold">Crear hogar y sincronizar</button>
+        </div>
+        <div id="syncOn" hidden>
+          <p>Código de hogar: <b id="hhCode"></b></p>
+          <button class="btn" id="shareLink">Invitar a otro teléfono</button>
+          <button class="btn ghost" id="leaveHousehold">Desvincular este teléfono</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Categorías de gasto</h2>
+        <div id="catChips" class="chips"></div>
+        <div class="inline"><input id="newCat" placeholder="Nueva categoría"><button class="btn small" id="addCat">Agregar</button></div>
+      </div>
+      <div class="card">
+        <h2>Orígenes de ingreso</h2>
+        <div id="origChips" class="chips"></div>
+        <div class="inline"><input id="newOrig" placeholder="Ej: Sueldo Pedro, Alquiler depto"><button class="btn small" id="addOrig">Agregar</button></div>
+      </div>
+      <div class="card">
+        <h2>Datos</h2>
+        <label>Moneda <input id="currency" value="ARS" maxlength="3"></label>
+        <button class="btn ghost" id="exportCsv">Exportar CSV</button>
+      </div>
+      <div class="card">
+        <h2>Dictado con doble toque</h2>
+        <p class="hint">Instrucciones en el archivo <b>README</b>. Links para atajos:</p>
+        <p class="hint">Dictar: <code id="urlDictar"></code></p>
+        <p class="hint">iPhone (Atajo con texto): <code id="urlTexto"></code></p>
+      </div>
+    </section>
+  </main>
+
+  <button id="micFab" class="fab" aria-label="Dictar movimiento">🎤</button>
+
+  <nav class="tabs">
+    <button data-view="caja" class="active">Caja</button>
+    <button data-view="movs">Movimientos</button>
+    <button data-view="ajustes">Ajustes</button>
+  </nav>
+
+  <!-- Formulario alta / edición -->
+  <dialog id="movDialog">
+    <form id="movForm" method="dialog">
+      <h2 id="formTitle">Nuevo gasto</h2>
+      <div class="seg">
+        <label><input type="radio" name="tipo" value="gasto" checked> Gasto</label>
+        <label><input type="radio" name="tipo" value="ingreso"> Ingreso</label>
+      </div>
+      <label>Monto <input name="monto" type="text" inputmode="decimal" required placeholder="0"></label>
+      <label>Concepto <input name="concepto" placeholder="¿En qué / de dónde?"></label>
+      <label id="catWrap">Categoría <select name="categoria"></select></label>
+      <label id="origWrap" hidden>Origen del ingreso <select name="origen"></select></label>
+      <div class="row-2">
+        <label>Fecha <input name="fecha" type="date" required></label>
+        <label>Medio
+          <select name="medio">
+            <option value="">—</option><option>Efectivo</option><option>Débito</option>
+            <option>Crédito</option><option>Transferencia</option><option>Mercado Pago</option>
+          </select>
+        </label>
+      </div>
+      <label>Quién <input name="integrante" list="membersList"></label>
+      <datalist id="membersList"></datalist>
+      <p class="hint" id="rawText" hidden></p>
+      <div class="actions">
+        <button type="button" class="btn ghost danger" id="delMov" hidden>Borrar</button>
+        <button type="button" class="btn ghost" id="cancelMov">Cancelar</button>
+        <button type="submit" class="btn">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Dictado -->
+  <dialog id="voiceDialog">
+    <div class="voice">
+      <button id="voiceBtn" class="mic-big" aria-label="Tocá para hablar">🎤</button>
+      <p id="voiceStatus">Tocá el micrófono y decí, por ejemplo:<br><i>"Gasté 15 mil en el súper"</i></p>
+      <p id="voiceText" class="voice-text"></p>
+      <div class="inline">
+        <input id="voiceManual" placeholder="…o escribilo acá">
+        <button class="btn small" id="voiceManualOk">OK</button>
+      </div>
+      <button class="btn ghost" id="voiceClose">Cerrar</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

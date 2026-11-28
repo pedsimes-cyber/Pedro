@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Solo dispositivos autenticados (anónimamente) que conocen el código del hogar.
+    // El código es aleatorio de 16 caracteres y solo se comparte por el link de invitación.
+    match /hogares/{hogar}/{document=**} {
+      allow read, write: if request.auth != null && hogar.size() >= 16;
+    }
+  }
+}
