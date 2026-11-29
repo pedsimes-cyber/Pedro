@@ -313,6 +313,8 @@ function bind() {
 
   // Sincronización
   $('#createHousehold').onclick = async () => {
+    // Si pegaron un link de invitación en este cuadro, unirse en lugar de crear otro hogar
+    if (/unirse=/.test($('#fbConfig').value)) { $('#joinLink').value = $('#fbConfig').value; $('#joinHousehold').click(); return; }
     let cfg;
     try {
       let txt = $('#fbConfig').value.trim();
