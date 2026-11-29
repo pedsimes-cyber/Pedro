@@ -1,6 +1,16 @@
 import { parseDictado } from './parser.js';
 import { openStore, getSyncConfig, setSyncConfig, newHouseholdCode, DEFAULT_META } from './store.js';
 
+// Proyecto Firebase de la familia (estos datos son públicos por diseño; la seguridad está en firestore.rules)
+const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyCG1TzE1dtg5wF6jEDroM3j7cdvSQfdRro',
+  authDomain: 'caja-familiar-8f309.firebaseapp.com',
+  projectId: 'caja-familiar-8f309',
+  storageBucket: 'caja-familiar-8f309.firebasestorage.app',
+  messagingSenderId: '455125467752',
+  appId: '1:455125467752:web:1ef7f246ef08d06f8ff1dd',
+};
+
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -107,7 +117,7 @@ function renderSettings() {
   if (on) $('#hhCode').textContent = sync.household;
   $('#syncHint').textContent = on
     ? 'Todos los teléfonos vinculados ven la caja en tiempo real. Si no hay señal, se guarda igual y se sincroniza al volver.'
-    : 'Ahora los datos están solo en este teléfono. Para compartir la caja en tiempo real, un integrante configura Firebase (ver README) y después invita a los demás con un link.';
+    : 'Ahora los datos están solo en este teléfono. Para compartir la caja en tiempo real, tocá «Crear hogar y sincronizar» en un teléfono y después invitá a los demás con un link.';
   const base = location.origin + location.pathname;
   $('#urlDictar').textContent = base + '?dictar=1';
   $('#urlTexto').textContent = base + '?texto=';
@@ -305,9 +315,14 @@ function bind() {
   $('#createHousehold').onclick = async () => {
     let cfg;
     try {
-      const txt = $('#fbConfig').value.trim().replace(/^[^{]*/, '').replace(/[^}]*$/, '');
-      // Acepta JSON o el objeto JS que copia la consola de Firebase (claves sin comillas)
-      cfg = JSON.parse(txt.replace(/([{,]\s*)([A-Za-z_]\w*)\s*:/g, '$1"$2":').replace(/'/g, '"').replace(/,\s*}/, '}'));
+      let txt = $('#fbConfig').value.trim();
+      if (!txt) cfg = { ...FIREBASE_CONFIG };
+      else {
+        // Acepta JSON, el objeto firebaseConfig o el fragmento entero que copia la consola de Firebase
+        const blk = txt.match(/firebaseConfig\s*=\s*(\{[^}]*\})/);
+        txt = blk ? blk[1] : txt.replace(/^[^{]*/, '').replace(/[^}]*$/, '');
+        cfg = JSON.parse(txt.replace(/([{,]\s*)([A-Za-z_]\w*)\s*:/g, '$1"$2":').replace(/'/g, '"').replace(/,\s*}/, '}'));
+      }
       if (!cfg.apiKey || !cfg.projectId) throw new Error('faltan apiKey/projectId');
     } catch (err) { alert('La configuración no es válida: ' + err.message); return; }
     const local = movs.map(({ id, _pending, ...m }) => m);

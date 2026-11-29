@@ -92,9 +92,12 @@
         <h2>Sincronización del hogar</h2>
         <p class="hint" id="syncHint"></p>
         <div id="syncSetup">
-          <label>Configuración de Firebase (pegá el objeto firebaseConfig)
-            <textarea id="fbConfig" rows="6" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea>
-          </label>
+          <details>
+            <summary class="hint">Avanzado: usar otro proyecto de Firebase</summary>
+            <label>Configuración de Firebase (opcional; vacío usa el de la familia)
+              <textarea id="fbConfig" rows="6" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea>
+            </label>
+          </details>
           <button class="btn" id="createHousehold">Crear hogar y sincronizar</button>
         </div>
         <div id="syncOn" hidden>
