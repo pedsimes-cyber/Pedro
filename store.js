@@ -45,15 +45,16 @@ class FirebaseStore {
     this.fs = fs;
     const app = initializeApp(this.config);
     const a = auth.getAuth(app);
-    await auth.signInAnonymously(a);
+    // Reutiliza la sesión guardada (sin ir a la red); solo inicia sesión la primera vez
+    if (a.authStateReady) await a.authStateReady();
+    if (!a.currentUser) await auth.signInAnonymously(a);
     this.db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) });
     this.col = fs.collection(this.db, 'hogares', this.hh, 'movimientos');
     this.metaRef = fs.doc(this.db, 'hogares', this.hh, 'config', 'meta');
-    const snap = await fs.getDoc(this.metaRef).catch(() => null);
-    if (snap && !snap.exists()) {
-      const local = LS.get('caja.meta', {});
-      await fs.setDoc(this.metaRef, { ...DEFAULT_META, ...local });
-    }
+    // En segundo plano: no demora la apertura de la app
+    fs.getDoc(this.metaRef).then((snap) => {
+      if (snap && !snap.exists()) fs.setDoc(this.metaRef, { ...DEFAULT_META, ...LS.get('caja.meta', {}) });
+    }).catch(() => {});
   }
   onMovs(cb) {
     this.fs.onSnapshot(this.col, { includeMetadataChanges: true }, (snap) => {
