@@ -329,6 +329,17 @@ function bind() {
     setSyncConfig({ config: cfg, household: newHouseholdCode(), pendingUpload: local });
     location.reload();
   };
+  $('#joinHousehold').onclick = () => {
+    const txt = $('#joinLink').value.trim();
+    const m = txt.match(/unirse=([A-Za-z0-9+/=%_-]+)/);
+    try {
+      if (!m) throw new Error();
+      const data = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
+      if (!data.config || !data.household) throw new Error();
+      setSyncConfig({ config: data.config, household: data.household });
+      location.reload();
+    } catch { alert('No reconozco ese link. Copiá el link de invitación completo desde WhatsApp y pegalo de nuevo.'); }
+  };
   $('#shareLink').onclick = async () => {
     const s = getSyncConfig();
     const payload = btoa(unescape(encodeURIComponent(JSON.stringify({ config: s.config, household: s.household }))));
